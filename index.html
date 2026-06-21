@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Peace Blur</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;1,300&family=DM+Mono:wght@300&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #0e0e0e;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'DM Sans', sans-serif;
+    color: white;
+  }
+
+  #top-bar {
+    width: 640px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    padding: 0 2px;
+  }
+  #top-bar .title {
+    font-size: 13px;
+    font-weight: 300;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #888;
+  }
+  #top-bar .dot-row {
+    display: flex; gap: 6px; align-items: center;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #2a2a2a; transition: background 0.4s; }
+  .dot.active { background: #e0e0e0; }
+
+  #frame-wrap {
+    position: relative;
+    width: 640px;
+    height: 420px;
+    border-radius: 20px;
+    overflow: hidden;
+    background: #111;
+  }
+
+  canvas { display: block; width: 100%; height: 100%; }
+
+  #corner { position: absolute; border-color: rgba(255,255,255,0.18); border-style: solid; border-width: 0; width: 22px; height: 22px; }
+  #c-tl { top: 14px; left: 14px; border-top-width: 1px; border-left-width: 1px; border-radius: 4px 0 0 0; }
+  #c-tr { top: 14px; right: 14px; border-top-width: 1px; border-right-width: 1px; border-radius: 0 4px 0 0; }
+  #c-bl { bottom: 14px; left: 14px; border-bottom-width: 1px; border-left-width: 1px; border-radius: 0 0 0 4px; }
+  #c-br { bottom: 14px; right: 14px; border-bottom-width: 1px; border-right-width: 1px; border-radius: 0 0 4px 0; }
+
+  #peace-pill {
+    position: absolute;
+    bottom: 18px; left: 50%; transform: translateX(-50%);
+    background: rgba(255,255,255,0.08);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 999px;
+    padding: 6px 18px;
+    font-size: 12px;
+    font-weight: 300;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.7);
+    opacity: 0;
+    transition: opacity 0.3s;
+    white-space: nowrap;
+  }
+  #peace-pill.show { opacity: 1; }
+
+  #bottom-bar {
+    width: 640px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 14px;
+    padding: 0 2px;
+  }
+  #bottom-bar .hint {
+    font-size: 11px;
+    color: #444;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    font-family: 'DM Mono', monospace;
+  }
+  #status-text {
+    font-size: 11px;
+    color: #444;
+    letter-spacing: 1.5px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  #overlay {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 14px;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(4px);
+    z-index: 5;
+    border-radius: 20px;
+  }
+  #overlay .ol-title { font-size: 15px; font-weight: 300; letter-spacing: 2px; text-transform: uppercase; color: #ccc; }
+  #overlay .ol-sub { font-size: 12px; color: #555; font-family: 'DM Mono', monospace; letter-spacing: 1px; }
+  #start-btn {
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.2);
+    color: white;
+    padding: 10px 28px;
+    border-radius: 999px;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: border-color 0.2s, background 0.2s;
+    margin-top: 4px;
+  }
+  #start-btn:hover:not(:disabled) { border-color: rgba(255,255,255,0.5); background: rgba(255,255,255,0.05); }
+  #start-btn:disabled { opacity: 0.35; cursor: default; }
+</style>
+</head>
+<body>
+
+<div id="top-bar">
+  <span class="title">Peace Blur</span>
+  <div class="dot-row">
+    <div class="dot" id="d1"></div>
+    <div class="dot" id="d2"></div>
+    <div class="dot" id="d3"></div>
+  </div>
+</div>
+
+<div id="frame-wrap">
+  <canvas id="canvas"></canvas>
+  <div id="corner" id="c-tl"></div>
+  <div id="corner" id="c-tr"></div>
+  <div id="corner" id="c-bl"></div>
+  <div id="corner" id="c-br"></div>
+  <span id="c-tl" class="corner" style="position:absolute;border-color:rgba(255,255,255,0.18);border-style:solid;border-width:0;width:22px;height:22px;top:14px;left:14px;border-top-width:1px;border-left-width:1px;border-radius:4px 0 0 0;"></span>
+  <span id="c-tr" class="corner" style="position:absolute;border-color:rgba(255,255,255,0.18);border-style:solid;border-width:0;width:22px;height:22px;top:14px;right:14px;border-top-width:1px;border-right-width:1px;border-radius:0 4px 0 0;"></span>
+  <span id="c-bl" class="corner" style="position:absolute;border-color:rgba(255,255,255,0.18);border-style:solid;border-width:0;width:22px;height:22px;bottom:14px;left:14px;border-bottom-width:1px;border-left-width:1px;border-radius:0 0 0 4px;"></span>
+  <span id="c-br" class="corner" style="position:absolute;border-color:rgba(255,255,255,0.18);border-style:solid;border-width:0;width:22px;height:22px;bottom:14px;right:14px;border-bottom-width:1px;border-right-width:1px;border-radius:0 0 4px 0;"></span>
+
+  <div id="peace-pill">✌ peace detected</div>
+
+  <div id="overlay">
+    <span class="ol-title">Peace Blur</span>
+    <span class="ol-sub" id="ol-sub">memuat model...</span>
+    <button id="start-btn" disabled>mulai</button>
+  </div>
+</div>
+
+<div id="bottom-bar">
+  <span class="hint">✌ tunjuk tanda damai</span>
+  <span id="status-text">—</span>
+</div>
+
+<script type="module">
+import { HandLandmarker, FilesetResolver } from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/vision_bundle.mjs";
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+const overlay = document.getElementById("overlay");
+const btn = document.getElementById("start-btn");
+const olSub = document.getElementById("ol-sub");
+const peacePill = document.getElementById("peace-pill");
+const statusText = document.getElementById("status-text");
+const dots = [document.getElementById("d1"), document.getElementById("d2"), document.getElementById("d3")];
+
+canvas.width = 640; canvas.height = 420;
+
+let handLandmarker = null, video = null;
+let dotAnim = 0;
+setInterval(() => {
+  dots.forEach((d, i) => d.classList.toggle("active", i === dotAnim % 3));
+  dotAnim++;
+}, 600);
+
+async function loadModel() {
+  const vision = await FilesetResolver.forVisionTasks(
+    "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm"
+  );
+  handLandmarker = await HandLandmarker.createFromOptions(vision, {
+    baseOptions: {
+      modelAssetPath: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+      delegate: "GPU"
+    },
+    runningMode: "VIDEO",
+    numHands: 1
+  });
+  olSub.textContent = "siap";
+  btn.textContent = "mulai";
+  btn.disabled = false;
+  dots.forEach(d => d.classList.remove("active"));
+}
+
+btn.addEventListener("click", async () => {
+  overlay.style.opacity = "0";
+  overlay.style.transition = "opacity 0.5s";
+  setTimeout(() => overlay.style.display = "none", 500);
+  video = document.createElement("video");
+  video.autoplay = true; video.playsInline = true;
+  const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720, facingMode: "user" } });
+  video.srcObject = stream;
+  video.onloadeddata = () => {
+    statusText.textContent = "live";
+    dots[0].classList.add("active");
+    detectLoop();
+  };
+});
+
+function fingerUp(tip, pip, lm) { return lm[tip].y < lm[pip].y; }
+function isPeace(lm) {
+  return fingerUp(8,6,lm) && fingerUp(12,10,lm) && !fingerUp(16,14,lm) && !fingerUp(20,18,lm);
+}
+
+let lastTime = -1, peaceCount = 0;
+function detectLoop() {
+  if (video.currentTime !== lastTime) {
+    lastTime = video.currentTime;
+    const W = canvas.width, H = canvas.height;
+    ctx.save();
+    ctx.translate(W, 0); ctx.scale(-1, 1);
+    const vr = video.videoWidth / video.videoHeight, cr = W / H;
+    let sw, sh, sx, sy;
+    if (vr > cr) { sh = H; sw = sh * vr; sx = (W - sw) / 2; sy = 0; }
+    else { sw = W; sh = sw / vr; sx = 0; sy = (H - sh) / 2; }
+    ctx.drawImage(video, sx, sy, sw, sh);
+    ctx.restore();
+
+    const result = handLandmarker.detectForVideo(video, performance.now());
+    let peace = false;
+    if (result.landmarks?.length > 0) {
+      for (const hand of result.landmarks) { if (isPeace(hand)) { peace = true; break; } }
+    }
+
+    if (peace) {
+      peaceCount++;
+      if (peaceCount > 2) {
+        const id = ctx.getImageData(0, 0, W, H);
+        ctx.putImageData(stackBlur(id, W, H, 22), 0, 0);
+        peacePill.classList.add("show");
+        statusText.textContent = "blurring";
+      }
+    } else {
+      peaceCount = 0;
+      peacePill.classList.remove("show");
+      statusText.textContent = "live";
+    }
+  }
+  requestAnimationFrame(detectLoop);
+}
+
+function stackBlur(imageData, w, h, radius) {
+  const data = imageData.data;
+  const wm=w-1,hm=h-1,wh=w*h,div=radius+radius+1;
+  const r=new Int32Array(wh),g=new Int32Array(wh),b=new Int32Array(wh);
+  const vmin=new Int32Array(Math.max(w,h)),vmax=new Int32Array(Math.max(w,h));
+  const dv=new Uint8Array(256*div);
+  for(let i=0;i<256*div;i++)dv[i]=(i/div)|0;
+  let yw=0,yi=0;
+  for(let y=0;y<h;y++){
+    let rsum=0,gsum=0,bsum=0;
+    for(let i=-radius;i<=radius;i++){const p=(yi+Math.min(wm,Math.max(i,0)))*4;rsum+=data[p];gsum+=data[p+1];bsum+=data[p+2];}
+    for(let x=0;x<w;x++){
+      r[yi]=dv[rsum];g[yi]=dv[gsum];b[yi]=dv[bsum];
+      if(y===0){vmin[x]=Math.min(x+radius+1,wm);vmax[x]=Math.max(x-radius,0);}
+      const p1=(yw+vmin[x])*4,p2=(yw+vmax[x])*4;
+      rsum+=data[p1]-data[p2];gsum+=data[p1+1]-data[p2+1];bsum+=data[p1+2]-data[p2+2];
+      yi++;
+    }
+    yw+=w;
+  }
+  for(let x=0;x<w;x++){
+    let rsum=0,gsum=0,bsum=0,yp=-radius*w;
+    for(let i=-radius;i<=radius;i++){const yi2=Math.max(0,yp)+x;rsum+=r[yi2];gsum+=g[yi2];bsum+=b[yi2];yp+=w;}
+    let yi2=x;
+    for(let y=0;y<h;y++){
+      data[yi2*4]=dv[rsum];data[yi2*4+1]=dv[gsum];data[yi2*4+2]=dv[bsum];
+      if(x===0){vmin[y]=Math.min(y+radius+1,hm)*w;vmax[y]=Math.max(y-radius,0)*w;}
+      const p1=x+vmin[y],p2=x+vmax[y];
+      rsum+=r[p1]-r[p2];gsum+=g[p1]-g[p2];bsum+=b[p1]-b[p2];
+      yi2+=w;
+    }
+  }
+  return imageData;
+}
+
+loadModel();
+</script>
+</body>
+</html>
